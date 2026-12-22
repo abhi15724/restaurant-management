@@ -24,3 +24,8 @@ Guest UPI payment: set your UPI ID in /admin.html (Invoice settings). Guest taps
 3. In Vercel: Add New Project -> import this GitHub repo (framework: Other, no build command). Add the variables from `.env.example`. Deploy.
 4. Open `https://your-app.vercel.app/login.html`, sign up, create your restaurant, set GSTIN and UPI ID, add tables, print QR codes (set `PUBLIC_URL` first).
 Checks: `npm test` (in-memory), `npm run test:pg` (real Postgres; not as root). Never set `SEED_DEMO` in production.
+
+## Test mode (login and signup switched off)
+Set `AUTH_DISABLED=1` (plus `DATABASE_URL`, and `PUBLIC_URL` for QR codes). Everyone who opens the site is the owner of a seeded "Demo Cafe", the login page is skipped, a yellow TEST MODE banner shows, and the database is migrated automatically on start.
+Remove `AUTH_DISABLED` before real use: with it on, anyone who has the link has full access.
+Without `DATABASE_URL` on Vercel the in-memory database resets constantly, so always set one (a free Supabase or Neon Postgres is enough).

@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Manager</title>
-<style>body{font:15px system-ui;margin:12px}section{border:1px solid #888;padding:8px;margin:8px 0}input,select,button{padding:6px;margin:2px}td,th{padding:2px 8px;text-align:left}</style>
-<h3>Manager <small id=msg></small></h3><p><a href=/dashboard.html>Live dashboard</a> · <a href=/tables.html>Tables &amp; QR</a> · <a href=/>POS</a> · <a href=/kot.html>Kitchen</a></p>
+<link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Manager <small id=msg></small></h3>
 <section><b>Inventory</b><table id=inv></table><input id=in placeholder="new ingredient"><input id=iu placeholder=unit size=4><button onclick="add('ingredients',{name:v('in'),unit:v('iu')})">Add</button><br>
 <select id=ing></select><input id=pq placeholder=qty size=5><input id=pc placeholder="total cost ₹" size=8><button onclick="add('purchases',{ingredient_id:v('ing'),qty:+v('pq'),cost:+v('pc')})">Purchase</button><button onclick="add('wastage',{ingredient_id:v('ing'),qty:+v('pq')})">Waste</button></section>
 <section><b>Menu</b><table id=mnu></table><input id=mn placeholder=dish><input id=mp placeholder="price ₹ (ex-GST)" size=12><br><select id=rg></select><input id=rq placeholder="qty per dish" size=10><button onclick="R.push({ingredient_id:v('rg'),qty:+v('rq'),name:$('rg').selectedOptions[0].text});rl()">+ ingredient</button> <span id=rl></span><br><button onclick=save()>Save dish</button><button onclick=clr()>New</button></section>

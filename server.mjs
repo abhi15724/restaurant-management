@@ -12,18 +12,19 @@ const RECIPE_SQL = 'insert into recipe_items select m.org_id,m.id,i.id,$3 from m
 const exec = async (c, uid, fn) => { try { await c.query('begin'); await c.query("select set_config('app.user_id',$1,true)", [uid]); await c.query('set local role app_user');
   const r = await fn((s, p) => c.query(s, p).then(x => x.rows)); await c.query('commit'); return r; } catch (e) { await c.query('rollback').catch(() => {}); throw e; } };
 export async function makeHandler() {
-  const jwks = process.env.JWKS_URL; if (!jwks && !process.env.JWT_SECRET) throw new Error('JWKS_URL or JWT_SECRET is required');
+  const noAuth = process.env.AUTH_DISABLED === '1'; if (noAuth) console.warn('AUTH_DISABLED=1: login is OFF, anyone can use this app. Testing only.');
+  const jwks = process.env.JWKS_URL; if (!jwks && !process.env.JWT_SECRET && !noAuth) throw new Error('JWKS_URL or JWT_SECRET is required');
   const key = jwks ? createRemoteJWKSet(new URL(jwks)) : new TextEncoder().encode(process.env.JWT_SECRET), algs = jwks ? ['RS256', 'ES256', 'EdDSA'] : ['HS256']; let run;
-  const qrSecret = process.env.QR_SECRET || process.env.JWT_SECRET; if (!qrSecret) throw new Error('QR_SECRET is required when using JWKS_URL');
+  const qrSecret = process.env.QR_SECRET || process.env.JWT_SECRET || (noAuth ? 'test-mode-qr-secret' : undefined); if (!qrSecret) throw new Error('QR_SECRET is required when using JWKS_URL');
   const sign = p => crypto.createHmac('sha256', qrSecret).update(p).digest('base64url'), makeQr = (d, v) => { const p = Buffer.from(JSON.stringify({ d, v })).toString('base64url'); return p + '.' + sign(p); };
   const verifyQr = t => { try { const [p, s] = String(t || '').split('.'), e = sign(p); if (!s || s.length !== e.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(e))) return null; const x = JSON.parse(Buffer.from(p, 'base64url')); return UUID.test(x.d) && Number.isInteger(x.v) ? x : null; } catch { return null; } };
-  if (process.env.DATABASE_URL) { const { default: pg } = await import('pg'), pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: Number(process.env.PG_POOL_MAX || 1), idleTimeoutMillis: 5000, ssl: process.env.PG_SSL_NO_VERIFY ? { rejectUnauthorized: false } : undefined });
+  if (process.env.DATABASE_URL) { if (noAuth) await (await import('./migrate.mjs')).migrate(process.env.DATABASE_URL); const { default: pg } = await import('pg'), pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: Number(process.env.PG_POOL_MAX || 1), idleTimeoutMillis: 5000, ssl: process.env.PG_SSL_NO_VERIFY ? { rejectUnauthorized: false } : undefined });
     run = async (uid, fn) => { const c = await pool.connect(); try { return await exec(c, uid, fn); } finally { c.release(); } }; }
   else { const { PGlite } = await import('@electric-sql/pglite'); const db = new PGlite(); for (const f of fs.readdirSync('db/migrations').sort()) await db.exec(fs.readFileSync('db/migrations/' + f, 'utf8'));
     await db.exec('create role app_user nologin; grant usage on schema public to app_user; grant all on all tables in schema public to app_user; grant all on all sequences in schema public to app_user; grant execute on all functions in schema public to app_user;');
     let chain = Promise.resolve(); run = (uid, fn) => { const r = chain.then(() => exec(db, uid, fn)); chain = r.catch(() => {}); return r; };
   }
-  if (!process.env.DATABASE_URL || process.env.SEED_DEMO) await run(DEMO, async q => { if ((await q('select 1 from members where user_id=$1', [DEMO])).length) return; const org = (await q("select create_org('Demo Cafe','Main','D') id"))[0].id;
+  if (!process.env.DATABASE_URL || process.env.SEED_DEMO || noAuth) await run(DEMO, async q => { if ((await q('select 1 from members where user_id=$1', [DEMO])).length) return; const org = (await q("select create_org('Demo Cafe','Main','D') id"))[0].id;
       const ing = (await q("insert into ingredients(org_id,name,unit) values ($1,'paneer','kg') returning id", [org]))[0].id;
       const tikka = (await q("insert into menu_items(org_id,name,price) values ($1,'Paneer Tikka',200) returning id", [org]))[0].id;
       await q("insert into menu_items(org_id,name,price) values ($1,'Naan',40)", [org]); await q('insert into recipe_items values ($1,$2,$3,0.5)', [org, tikka, ing]);
@@ -48,8 +49,8 @@ export async function makeHandler() {
             case '/api/public/bill': await q('select public_request_bill($1,$2)', [tk.d, tk.v]); return { ok: 1 }; } return null; });
           return r === null ? send(404, { error: 'not found' }) : send(200, r);
         } catch (e) { return send(400, { error: e.code === 'P0001' ? e.message : 'request failed' }); } }
-      if (u.pathname === '/api/config') return send(200, { auth_url: process.env.AUTH_URL || null, anon_key: process.env.AUTH_ANON_KEY || null });
-      let uid, email; try { const pl = (await jwtVerify((/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1] || '', key, { algorithms: algs, audience: process.env.JWT_AUDIENCE || undefined })).payload; uid = pl.sub; email = (pl.email_verified === true || pl.user_metadata?.email_verified === true) ? pl.email : ''; if (!UUID.test(uid)) throw 0; } catch { return send(401, { error: 'unauthenticated' }); }
+      if (u.pathname === '/api/config') return send(200, { auth_disabled: noAuth, auth_url: process.env.AUTH_URL || null, anon_key: process.env.AUTH_ANON_KEY || null });
+      let uid, email; if (noAuth) uid = DEMO; else try { const pl = (await jwtVerify((/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1] || '', key, { algorithms: algs, audience: process.env.JWT_AUDIENCE || undefined })).payload; uid = pl.sub; email = (pl.email_verified === true || pl.user_metadata?.email_verified === true) ? pl.email : ''; if (!UUID.test(uid)) throw 0; } catch { return send(401, { error: 'unauthenticated' }); }
       const body = req.method !== 'GET' ? await readJson(req) : {};
       const out = await run(uid, async q => {
         const rt = req.method + ' ' + u.pathname, o = body.outlet || P.get('outlet');

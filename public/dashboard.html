@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Live tables</title>
-<style>body{font:15px system-ui;margin:10px}.k{display:inline-block;vertical-align:top;border:2px solid #888;padding:8px;margin:6px;min-width:230px;max-width:300px}mark{background:#fc0}button{padding:8px;margin:2px}</style>
-<h3>Live tables <small id=s></small></h3><p><a href=/admin.html>Manager</a> · <a href=/tables.html>Tables &amp; QR</a> · <a href=/>POS</a> · <a href=/kot.html>Kitchen</a> · <button onclick=beep()>Enable sound</button></p><div id=b></div>
+<link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Live tables <small id=s></small></h3><p><button onclick=beep()>🔔 Enable sound</button></p><div id=b></div>
 <script>
 const H={'content-type':'application/json',authorization:'Bearer '+(localStorage.token||(location='/login.html'))},$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let O,last=-1;
 const beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.start();setTimeout(()=>o.stop(),250)}catch{}},post=(p,b)=>fetch('/api/'+p,{method:'POST',headers:H,body:JSON.stringify({outlet:O,...b})});

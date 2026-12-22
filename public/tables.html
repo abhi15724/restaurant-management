@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tables</title>
-<style>body{font:15px system-ui;margin:10px}.c{display:inline-block;border:1px solid #888;padding:8px;margin:6px;text-align:center;width:200px}.c svg{width:180px;height:180px}@media print{.n,button{display:none}.c{break-inside:avoid}}</style>
-<h3>Tables &amp; QR <small id=msg></small></h3><p class=n><a href=/dashboard.html>Live dashboard</a> · <a href=/admin.html>Manager</a></p>
+<link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Tables &amp; QR <small id=msg></small></h3>
 <p class=n><input id=l placeholder="Table name, e.g. 5" size=14><button onclick=add()>Add table</button><button onclick=print()>Print all</button></p><div id=g></div>
 <script>
 const H={'content-type':'application/json',authorization:'Bearer '+(localStorage.token||(location='/login.html'))},$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let O;

@@ -1,6 +1,6 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=manifest href=manifest.json><title>POS</title>
-<style>body{font:16px system-ui;margin:0;display:flex;height:100vh}#m{flex:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;padding:8px;align-content:start;overflow:auto}button{padding:14px;font-size:16px}#c{width:280px;padding:8px;border-left:1px solid #888}</style>
-<div id=m></div><div id=c><h3>Bill</h3><div id=l></div><b id=t></b><input id=tb placeholder="Table (blank = takeaway)"><button id=snd>Send to kitchen</button><pre id=tv></pre><div><button data-m=cash>Cash</button><button data-m=upi>UPI</button><button data-m=card>Card</button></div><p id=s></p><p id=q></p></div>
+<link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<div class=pos><div id=m></div><div id=c><h3>Bill</h3><div id=l></div><b id=t></b><input id=tb placeholder="Table (blank = takeaway)"><button id=snd>Send to kitchen</button><pre id=tv></pre><div><button data-m=cash>Cash</button><button data-m=upi>UPI</button><button data-m=card>Card</button></div><p id=s></p><p id=q></p></div></div>
 <script>
 const H={'content-type':'application/json',authorization:'Bearer '+(localStorage.token||(location='/login.html'))};
 let menu=[],outlet,cart={},busy;const $=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');

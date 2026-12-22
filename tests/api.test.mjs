@@ -136,4 +136,9 @@ await t('UPI payment: QR for exact total to the restaurant VPA, staff confirm bi
   assert.equal((await g10('paid', { utr: '999999999999' }))[0], 200); await g10('order', more);
   const p10 = (await live('T10')).payment.id, chg = await post('payments/confirm', { payment_id: p10, ok: true }); assert.equal(chg[0], 400); assert.match(chg[1].error, /changed/);
   assert.equal((await post('payments/confirm', { payment_id: p10, ok: false }))[0], 200); assert.equal((await g10('payment'))[1].status, 'cancelled'); });
+await t('TEST MODE (AUTH_DISABLED=1): works without a token as the demo owner; normal mode still needs a token', async () => {
+  process.env.AUTH_DISABLED = '1'; const s3 = await start(0); delete process.env.AUTH_DISABLED; const B3 = 'http://localhost:' + s3.address().port;
+  assert.equal((await (await fetch(B3 + '/api/config')).json()).auth_disabled, true);
+  const r = await fetch(B3 + '/api/menu'); assert.equal(r.status, 200); assert.equal((await r.json()).items.length, 2); s3.close();
+  assert.equal((await fetch(B + '/api/menu')).status, 401); assert.equal((await (await fetch(B + '/api/config')).json()).auth_disabled, false); });
 console.log(`passed ${pass}, failed ${fail}`); srv.close(); process.exit(fail ? 1 : 0);

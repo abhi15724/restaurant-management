@@ -1,12 +1,15 @@
-<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sign in</title>
-<style>body{font:16px system-ui;max-width:360px;margin:40px auto}input,button{display:block;width:100%;padding:10px;margin:6px 0;box-sizing:border-box}</style>
-<h3>Restaurant POS</h3><p id=m></p>
-<div id=a><input id=e type=email placeholder=email><input id=p type=password placeholder=password><input id=tk placeholder="dev token (no auth provider set)" hidden><button onclick="go('token')">Sign in</button><button onclick="go('signup')">Create account</button></div>
-<div id=o hidden><b>Set up your restaurant</b><input id=n placeholder="Restaurant name"><input id=u placeholder="Outlet name"><input id=x placeholder="Invoice prefix (e.g. MC)" maxlength=6><button onclick=org()>Create</button></div>
-<div id=d hidden><a href=/>Open POS</a> · <a href=/admin.html>Manager</a></div>
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sign in · Restaurant</title><link rel=stylesheet href=/style.css>
+<div class=auth><div class=card><div class=logo>🍽</div><h3>Welcome</h3><p><small>Run your restaurant: billing, kitchen, stock and staff in one place.</small></p><p id=m class=msg></p>
+<div id=a><input id=e type=email placeholder="Email" autocomplete=email><input id=p type=password placeholder="Password" autocomplete=current-password><input id=tk placeholder="Access token (no login provider set)" hidden>
+<button onclick="go('token')">Sign in</button><button class=ghost onclick="go('signup')">Create account</button></div>
+<div id=o hidden><h3>Set up your restaurant</h3><input id=n placeholder="Restaurant name"><input id=u placeholder="Outlet name, e.g. Main"><input id=x placeholder="Invoice prefix, e.g. MC" maxlength=6><button onclick=org()>Create restaurant</button></div></div></div>
 <script>
-const $=i=>document.getElementById(i),say=t=>$('m').textContent=t;let C;const auth=()=>({authorization:'Bearer '+localStorage.token,'content-type':'application/json'});
-async function init(){const iv=new URLSearchParams(location.search).get('invite');if(iv)localStorage.invite=iv;C=await(await fetch('/api/config')).json();if(!C.auth_url)$('tk').hidden=false;if(localStorage.token)after()}
+const $=i=>document.getElementById(i),say=t=>$('m').textContent=t,DEF='The server is not configured yet. In Vercel, add the environment variables (see README) and redeploy.';let C={};
+const auth=()=>({authorization:'Bearer '+localStorage.token,'content-type':'application/json'});
+async function init(){const iv=new URLSearchParams(location.search).get('invite');if(iv)localStorage.invite=iv;
+ try{const r=await fetch('/api/config'),j=await r.json();if(!r.ok)throw new Error(j.error||'config');C=j}catch(e){say(e.name==='SyntaxError'||e.message==='config'?DEF:e.message);return}
+ if(C.auth_disabled){localStorage.token='test-mode';location='/dashboard.html';return}
+ if(!C.auth_url)$('tk').hidden=false;if(localStorage.token)after()}
 async function go(kind){try{if(!C.auth_url){localStorage.token=$('tk').value.trim();return after()}
  const r=await fetch(C.auth_url+'/auth/v1/'+(kind=='signup'?'signup':'token?grant_type=password'),{method:'POST',headers:{apikey:C.anon_key,'content-type':'application/json'},body:JSON.stringify({email:$('e').value,password:$('p').value})}),j=await r.json();
  if(!j.access_token)return say(j.error_description||j.msg||'Check your email to confirm, then sign in');localStorage.token=j.access_token;after()}catch(e){say(e.message)}}

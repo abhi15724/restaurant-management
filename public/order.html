@@ -1,5 +1,5 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Order</title>
-<style>body{font:16px system-ui;max-width:520px;margin:0 auto;padding:10px 10px 90px}.i{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #ddd}button{padding:10px 14px;font-size:16px}#pp{text-align:center}#pp svg{width:220px;height:220px}#f{position:fixed;bottom:0;left:0;right:0;background:#fff;padding:10px;border-top:2px solid #888;text-align:center}</style>
+<link rel=stylesheet href=/style.css><body class=guest>
 <h2 id=h>Menu</h2><div id=m></div><div id=pp></div><div id=st></div><div id=f><span id=c></span> <button id=go>Place order</button> <button id=py>Pay now</button> <button id=bl>Request bill</button></div>
 <script>
 const T=new URLSearchParams(location.search).get('t'),$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let items=[],cart={};
