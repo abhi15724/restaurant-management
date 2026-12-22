@@ -1,5 +1,5 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Manager</title>
-<link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
 <main><h3>Manager <small id=msg></small></h3>
 <section><b>Inventory</b><table id=inv></table><input id=in placeholder="new ingredient"><input id=iu placeholder=unit size=4><button onclick="add('ingredients',{name:v('in'),unit:v('iu')})">Add</button><br>
 <select id=ing></select><input id=pq placeholder=qty size=5><input id=pc placeholder="total cost ₹" size=8><button onclick="add('purchases',{ingredient_id:v('ing'),qty:+v('pq'),cost:+v('pc')})">Purchase</button><button onclick="add('wastage',{ingredient_id:v('ing'),qty:+v('pq')})">Waste</button></section>

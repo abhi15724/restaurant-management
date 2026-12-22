@@ -29,3 +29,10 @@ Checks: `npm test` (in-memory), `npm run test:pg` (real Postgres; not as root). 
 Set `AUTH_DISABLED=1` (plus `DATABASE_URL`, and `PUBLIC_URL` for QR codes). Everyone who opens the site is the owner of a seeded "Demo Cafe", the login page is skipped, a yellow TEST MODE banner shows, and the database is migrated automatically on start.
 Remove `AUTH_DISABLED` before real use: with it on, anyone who has the link has full access.
 Without `DATABASE_URL` on Vercel the in-memory database resets constantly, so always set one (a free Supabase or Neon Postgres is enough).
+
+## Local browser storage mode (no database, no login)
+If the server has no settings (or you open any page with `?mode=local`), the app runs entirely inside the browser: the same SQL and business code run on PGlite (Postgres in WebAssembly) and save to this browser's IndexedDB. You are the owner of a seeded "Demo Cafe". POS, inventory, recipes, staff, payroll, expenses, P&L, GST export, invoices, table tabs and the kitchen board all work.
+- Data stays on that one browser and device. Clearing site data deletes it. Reset it with `?reset=1`. Use `?mode=server` to go back to the server.
+- One tab at a time can open the data. Other devices (kitchen screen, guests' phones) cannot see it, so table QR ordering and guest UPI payments are online-only.
+- First load downloads about 14 MB (the engine); later loads come from cache.
+- The build step `npm run vendor` (run automatically by Vercel via vercel.json) copies the engine into `public/vendor`. For local static use run it once yourself.

@@ -1,1 +1,1 @@
-{ "framework": null, "buildCommand": null, "outputDirectory": "public", "functions": { "api/[...path].mjs": { "maxDuration": 30, "includeFiles": "db/**" } } }
+{ "framework": null, "buildCommand": "npm run vendor", "outputDirectory": "public", "functions": { "api/[...path].mjs": { "maxDuration": 30, "includeFiles": "db/**" } } }

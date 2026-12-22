@@ -1,5 +1,5 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kitchen</title>
-<link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
 <main><h3>Kitchen <small id=s></small></h3><div id=b></div>
 <script>
 const H={'content-type':'application/json',authorization:'Bearer '+(localStorage.token||(location='/login.html'))},$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),NEXT={new:'preparing',preparing:'ready',ready:'served'};let O,ROLE;const SEEN=new Set(),beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.start();setTimeout(()=>o.stop(),250)}catch{}};

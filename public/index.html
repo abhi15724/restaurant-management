@@ -1,5 +1,5 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><link rel=manifest href=manifest.json><title>POS</title>
-<link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
 <div class=pos><div id=m></div><div id=c><h3>Bill</h3><div id=l></div><b id=t></b><input id=tb placeholder="Table (blank = takeaway)"><button id=snd>Send to kitchen</button><pre id=tv></pre><div><button data-m=cash>Cash</button><button data-m=upi>UPI</button><button data-m=card>Card</button></div><p id=s></p><p id=q></p></div></div>
 <script>
 const H={'content-type':'application/json',authorization:'Bearer '+(localStorage.token||(location='/login.html'))};
