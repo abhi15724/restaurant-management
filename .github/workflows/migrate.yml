@@ -1,0 +1,12 @@
+name: migrate
+on: workflow_dispatch   # run manually after adding the DATABASE_URL repository secret
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm ci
+      - run: node migrate.mjs
+        env: { DATABASE_URL: '${{ secrets.DATABASE_URL }}', PG_SSL_NO_VERIFY: '1' }

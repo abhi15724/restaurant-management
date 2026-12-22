@@ -1,0 +1,20 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Sign in</title>
+<style>body{font:16px system-ui;max-width:360px;margin:40px auto}input,button{display:block;width:100%;padding:10px;margin:6px 0;box-sizing:border-box}</style>
+<h3>Restaurant POS</h3><p id=m></p>
+<div id=a><input id=e type=email placeholder=email><input id=p type=password placeholder=password><input id=tk placeholder="dev token (no auth provider set)" hidden><button onclick="go('token')">Sign in</button><button onclick="go('signup')">Create account</button></div>
+<div id=o hidden><b>Set up your restaurant</b><input id=n placeholder="Restaurant name"><input id=u placeholder="Outlet name"><input id=x placeholder="Invoice prefix (e.g. MC)" maxlength=6><button onclick=org()>Create</button></div>
+<div id=d hidden><a href=/>Open POS</a> · <a href=/admin.html>Manager</a></div>
+<script>
+const $=i=>document.getElementById(i),say=t=>$('m').textContent=t;let C;const auth=()=>({authorization:'Bearer '+localStorage.token,'content-type':'application/json'});
+async function init(){const iv=new URLSearchParams(location.search).get('invite');if(iv)localStorage.invite=iv;C=await(await fetch('/api/config')).json();if(!C.auth_url)$('tk').hidden=false;if(localStorage.token)after()}
+async function go(kind){try{if(!C.auth_url){localStorage.token=$('tk').value.trim();return after()}
+ const r=await fetch(C.auth_url+'/auth/v1/'+(kind=='signup'?'signup':'token?grant_type=password'),{method:'POST',headers:{apikey:C.anon_key,'content-type':'application/json'},body:JSON.stringify({email:$('e').value,password:$('p').value})}),j=await r.json();
+ if(!j.access_token)return say(j.error_description||j.msg||'Check your email to confirm, then sign in');localStorage.token=j.access_token;after()}catch(e){say(e.message)}}
+async function after(){const iv=localStorage.invite;if(iv){const x=await fetch('/api/invites/redeem',{method:'POST',headers:auth(),body:JSON.stringify({code:iv})});if(x.ok||x.status==400)localStorage.removeItem('invite');if(!x.ok)say((await x.json()).error)}
+ await fetch('/api/invites/accept',{method:'POST',headers:auth(),body:'{}'});const r=await fetch('/api/me',{headers:auth()});
+ if(r.status==401){localStorage.removeItem('token');return say('Session expired, sign in again')}
+ $('a').hidden=true;const me=await r.json();if(!me.role){$('o').hidden=false;return}location={owner:'/dashboard.html',manager:'/dashboard.html',cashier:'/',chef:'/kot.html'}[me.role]}
+async function org(){const r=await fetch('/api/org',{method:'POST',headers:auth(),body:JSON.stringify({name:$('n').value,outlet_name:$('u').value,prefix:$('x').value})});
+ if(!r.ok)return say((await r.json()).error);location='/admin.html'}
+init();
+</script>

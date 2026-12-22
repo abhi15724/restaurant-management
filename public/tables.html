@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Tables</title>
+<style>body{font:15px system-ui;margin:10px}.c{display:inline-block;border:1px solid #888;padding:8px;margin:6px;text-align:center;width:200px}.c svg{width:180px;height:180px}@media print{.n,button{display:none}.c{break-inside:avoid}}</style>
+<h3>Tables &amp; QR <small id=msg></small></h3><p class=n><a href=/dashboard.html>Live dashboard</a> · <a href=/admin.html>Manager</a></p>
+<p class=n><input id=l placeholder="Table name, e.g. 5" size=14><button onclick=add()>Add table</button><button onclick=print()>Print all</button></p><div id=g></div>
+<script>
+const H={'content-type':'application/json',authorization:'Bearer '+(localStorage.token||(location='/login.html'))},$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let O;
+const api=async(p,b,m)=>{const r=await fetch('/api/'+p,{method:m||(b?'POST':'GET'),headers:H,body:b&&JSON.stringify({outlet:O,...b})});if(r.status==401){localStorage.removeItem('token');location='/login.html'}const j=await r.json();if(!r.ok)throw new Error(j.error);return j};
+async function load(){O=O||(await(await fetch('/api/menu',{headers:H})).json()).outlet.id;$('g').innerHTML=(await api('tables?outlet='+O)).map(t=>`<div class=c><b>Table ${E(t.label)}</b>${t.svg}<br><small>Scan to order</small><br><button data-r="${t.id}">New QR</button><button data-x="${t.id}">Remove</button></div>`).join('')}
+const add=async()=>{try{await api('tables',{label:$('l').value});$('l').value='';load()}catch(e){$('msg').textContent=e.message}};
+document.addEventListener('click',async e=>{const d=e.target.dataset;try{if(d.r&&confirm('The old printed QR will stop working. Continue?')){await api('tables/rotate',{id:d.r});load()}if(d.x&&confirm('Remove this table?')){await api('tables',{id:d.x},'DELETE');load()}}catch(x){$('msg').textContent=x.message}});
+load().catch(e=>$('msg').textContent=e.message);
+</script>

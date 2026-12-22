@@ -1,0 +1,26 @@
+# Restaurant SaaS
+
+Dev: `export JWT_SECRET=<32+ chars>; npm run dev`, then `node tools/token.mjs` and paste the token into / (POS) or /admin.html (manager). Seeded demo tenant, in-memory.
+Prod: set DATABASE_URL + JWT_SECRET (your auth provider HS256 secret; `sub` = user id), run `npm run migrate`, then `node dev.mjs`.
+First login of a new user: POST /api/org {name, outlet_name, prefix} (no UI yet).
+
+Auth provider (e.g. Supabase Auth): set AUTH_URL + AUTH_ANON_KEY (login page uses its email/password endpoints), and JWKS_URL for asymmetric keys (or JWT_SECRET for HS256). Optional JWT_AUDIENCE (Supabase: authenticated).
+Pages: /login.html (sign in/up, then restaurant setup), / (POS), /admin.html (inventory, menu+recipes, staff, accounts).
+
+Roles: owner/manager -> /admin.html, cashier -> / (POS), chef -> /kot.html (kitchen board). Invite staff by email from the Team section; they join automatically when they sign in with that email (your auth provider must verify emails).
+Offline invoices: each POS device registers once and numbers bills {prefix}-D{device}-{n}; confirm with your accountant that per-device series suit your GST invoicing.
+
+Invites: owner/manager gets a single-use link (/login.html?invite=CODE); email auto-join only happens when the token says email_verified.
+Tables: POS "Table" field -> Send to kitchen (KOT per round) -> pay to settle the tab; kitchen board shows tickets; managers can void a ticket with a reason (audited).
+Invoices: set legal name, GSTIN, FSSAI, GST% in /admin.html; /invoice.html prints a tax invoice; "Check invoice gaps" lists missing numbers per device series.
+
+QR ordering: /tables.html (manager) creates tables and printable QR codes; guests scan -> /order.html (no login). Set PUBLIC_URL (the https address guests reach) before printing QRs, and QR_SECRET if you use JWKS_URL. A table first guest order waits for staff to Confirm on /dashboard.html; later ones go straight to the kitchen. Guests can request the bill; staff then bill the table in the POS (table field).
+
+Guest UPI payment: set your UPI ID in /admin.html (Invoice settings). Guest taps Pay now -> sees a QR/UPI link for the exact total (incl. GST) that pays YOUR UPI ID directly; the platform never holds the money. UPI gives no automatic success signal, so after the guest taps "I paid" staff check their UPI app/bank and tap "Received: bill it" on /dashboard.html, which issues the invoice. For automatic confirmation you need a payment gateway with merchant onboarding (not built).
+
+## Deploy to Vercel (from GitHub)
+1. Create a Postgres database (Supabase works well; use its *Transaction pooler* connection string). In Supabase, turn the Data API off for this project: the API server is the only client of these tables.
+2. Run the schema once: add `DATABASE_URL` as a GitHub repository secret and run the **migrate** workflow, or run `DATABASE_URL=... node migrate.mjs` locally. Re-run it after every new file in `db/migrations`.
+3. In Vercel: Add New Project -> import this GitHub repo (framework: Other, no build command). Add the variables from `.env.example`. Deploy.
+4. Open `https://your-app.vercel.app/login.html`, sign up, create your restaurant, set GSTIN and UPI ID, add tables, print QR codes (set `PUBLIC_URL` first).
+Checks: `npm test` (in-memory), `npm run test:pg` (real Postgres; not as root). Never set `SEED_DEMO` in production.
