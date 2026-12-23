@@ -1,8 +1,8 @@
 // In-browser mode: the same SQL and routes as the server, running on PGlite (Postgres in WebAssembly) saved in the browser's IndexedDB.
 // Pure module: PGlite and the route handlers are injected so Node can test it. Single user (the seeded demo owner), no login.
 const DEMO = '00000000-0000-0000-0000-0000000000d1';
-export async function makeLocal({ PGlite, handle, seedDemo, migrations, dbUrl }) {
-  const db = new PGlite(dbUrl); await db.waitReady;
+export async function makeLocal({ PGlite, handle, seedDemo, migrations, dbUrl, options = {} }) {
+  const db = new PGlite(dbUrl, options); await db.waitReady;
   await db.exec('create table if not exists schema_migrations(name text primary key)');
   for (const m of migrations) { if ((await db.query('select 1 from schema_migrations where name=$1', [m.name])).rows.length) continue;
     await db.exec(`begin; ${m.sql}\n; insert into schema_migrations values ('${m.name}'); commit;`); }

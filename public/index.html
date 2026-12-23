@@ -8,8 +8,8 @@ const Q=()=>JSON.parse(localStorage.q||'[]'),SQ=q=>localStorage.q=JSON.stringify
 async function load(){try{const r=await fetch('/api/menu',{headers:H});if(!r.ok)throw 0;localStorage.menu=JSON.stringify(await r.json())}catch{}
  const d=JSON.parse(localStorage.menu||'null');if(!d){$('s').textContent='Go online once to load the menu';return}
  outlet=d.outlet.id;menu=d.items;if(!localStorage.device)try{const r=await fetch('/api/devices',{method:'POST',headers:H,body:JSON.stringify({outlet})});if(r.ok)localStorage.device=(await r.json()).code}catch{}
- $('m').innerHTML=menu.map(i=>`<button data-i="${i.id}">${E(i.name)}<br>₹${i.price}</button>`).join('');draw()}
-function draw(){let t=0;$('l').innerHTML=menu.filter(i=>cart[i.id]).map(i=>{t+=cart[i.id]*i.price;return `<div>${E(i.name)} × ${cart[i.id]}</div>`}).join('');
+ $('m').innerHTML=menu.map(i=>`<button data-i="${i.id}"><span>${E(i.name)}</span><span class=pr>₹${i.price}</span></button>`).join('');draw()}
+function draw(){let t=0;$('l').innerHTML=menu.filter(i=>cart[i.id]).map(i=>{t+=cart[i.id]*i.price;return `<div class=ln><span>${E(i.name)} × ${cart[i.id]}</span><span>₹${cart[i.id]*i.price}<button class=ghost data-x="${i.id}">−</button></span></div>`}).join('');
  $('t').textContent='Subtotal ₹'+t+' (+GST at billing)';const f=Q().filter(b=>b.err).length;$('q').textContent=(Q().length-f)+' pending sync, '+f+' failed'}
 async function sync(){if(busy)return;busy=1;try{for(const b of Q().filter(b=>!b.err)){const r=await fetch('/api/bills',{method:'POST',headers:H,body:JSON.stringify(b)}),j=await r.json();
  SQ(Q().map(x=>x.client_id!==b.client_id?x:r.ok?null:{...x,err:j.error}).filter(Boolean));if(r.ok)$('s').innerHTML='Billed '+E(j.invoice_no)+' ₹'+j.total+' <a target=_blank href="/invoice.html?outlet='+outlet+'&id='+j.id+'">Print</a>'}}catch{}busy=0;draw()}
@@ -22,8 +22,9 @@ async function settle(mode){if(Object.keys(cart).length)return $('s').textConten
  try{const j=await api('tabs/settle',{label:$('tb').value.trim(),client_id:crypto.randomUUID(),mode,discount:0,...(D?{device:+D,n}:{})});if(D)localStorage.n=n;
   $('s').innerHTML='Billed '+E(j.invoice_no)+' ₹'+j.total+' <a target=_blank href="/invoice.html?outlet='+outlet+'&id='+j.id+'">Print</a>';$('tb').value='';showTab()}catch(e){$('s').textContent=e.message}}
 document.addEventListener('click',e=>{const d=e.target.dataset;if(d.i){cart[d.i]=(cart[d.i]||0)+1;draw()}
+ if(d.x){if(--cart[d.x]<=0)delete cart[d.x];draw()}
  if(d.m&&$('tb').value.trim())return settle(d.m);
  if(d.m){const items=Object.entries(cart).map(([menu_item_id,qty])=>({menu_item_id,qty}));if(!items.length)return;
   const D=localStorage.device,n=+(localStorage.n||0)+1;if(D)localStorage.n=n;SQ([...Q(),{client_id:crypto.randomUUID(),outlet,items,mode:d.m,discount:0,...(D?{device:+D,n}:{})}]);cart={};draw();sync()}});
-addEventListener('online',sync);setInterval(sync,15000);navigator.serviceWorker?.register('sw.js');load().then(sync);
+addEventListener('online',sync);setInterval(sync,15000);load().then(sync);
 </script>

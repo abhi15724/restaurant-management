@@ -94,6 +94,7 @@ await t('GST invoice: settings validated, invoice shows GSTIN and split, gap rep
   assert.deepEqual((await get('invoice-gaps'))[1].map(x => x.missing), [1, 2, 3, 4, 5, 6]);
   assert.equal((await post('org', { name: 'Z', outlet_name: 'M', prefix: 'TOO-LONG!' }, HB))[0], 400); });
 await t('QR ordering: guest order -> staff confirms -> kitchen shows table; tamper, rotate, limits', async () => {
+  await fetch(B + '/api/settings', { method: 'PUT', headers: H, body: JSON.stringify({ outlet: menu.outlet.id, gst_rate: 5, guest_confirm: true }) });
   assert.ok((await post('tables', { label: 'T7' }))[1].id);
   const row = (await get('tables'))[1].find(x => x.label === 'T7'); assert.match(row.svg, /<svg/);
   const tokOf = r => new URL(r.url).searchParams.get('t'); let tok = tokOf(row);
@@ -141,4 +142,16 @@ await t('TEST MODE (AUTH_DISABLED=1): works without a token as the demo owner; n
   assert.equal((await (await fetch(B3 + '/api/config')).json()).auth_disabled, true);
   const r = await fetch(B3 + '/api/menu'); assert.equal(r.status, 200); assert.equal((await r.json()).items.length, 2); s3.close();
   assert.equal((await fetch(B + '/api/menu')).status, 401); assert.equal((await (await fetch(B + '/api/config')).json()).auth_disabled, false); });
+await t('guest order reaches the kitchen at once (default); counter sees the bill, prints it, marks paid', async () => {
+  await fetch(B + '/api/settings', { method: 'PUT', headers: H, body: JSON.stringify({ outlet: menu.outlet.id, gst_rate: 5, guest_confirm: false, upi_vpa: 'democafe@okbank' }) });
+  assert.equal((await get('settings'))[1].guest_confirm, false);
+  await post('tables', { label: 'T12' }); const tk = new URL((await get('tables'))[1].find(x => x.label === 'T12').url).searchParams.get('t');
+  const g = (p, b) => fetch(`${B}/api/public/${p}` + (b ? '' : '?t=' + tk), { method: b ? 'POST' : 'GET', headers: { 'content-type': 'application/json' }, body: b && JSON.stringify({ t: tk, ...b }) }).then(async r => [r.status, await r.json()]);
+  const o = await g('order', { items: [{ menu_item_id: id('Paneer Tikka'), qty: 1 }, { menu_item_id: id('Naan'), qty: 2 }] }); assert.deepEqual([o[0], o[1].r_confirmed], [200, true]);
+  assert.deepEqual((await get('tickets', HC))[1].find(x => x.label === 'T12').items.map(i => i.name).sort(), ['Naan', 'Paneer Tikka']);
+  await g('bill', {}); const live = (await get('live'))[1].find(x => x.label === 'T12'); assert.deepEqual([live.total, !!live.bill_requested_at], [294, true]);
+  const b = (await get('bill-preview?label=T12'))[1]; assert.deepEqual([b.subtotal, b.cgst, b.sgst, b.total, b.items.length], [280, 7, 7, 294, 2]);
+  assert.equal((await get('bill-preview?label=T12', HC))[0], 403);
+  const s = await post('tabs/settle', { label: 'T12', client_id: crypto.randomUUID(), mode: 'cash' }); assert.deepEqual([s[0], s[1].total], [200, 294]);
+  assert.equal((await get('bill-preview?label=T12'))[0], 400); });
 console.log(`passed ${pass}, failed ${fail}`); srv.close(); process.exit(fail ? 1 : 0);

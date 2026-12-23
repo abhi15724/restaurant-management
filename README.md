@@ -36,3 +36,13 @@ If the server has no settings (or you open any page with `?mode=local`), the app
 - One tab at a time can open the data. Other devices (kitchen screen, guests' phones) cannot see it, so table QR ordering and guest UPI payments are online-only.
 - First load downloads about 14 MB (the engine); later loads come from cache.
 - The build step `npm run vendor` (run automatically by Vercel via vercel.json) copies the engine into `public/vendor`. For local static use run it once yourself.
+
+## Dine-in flow
+1. Guest scans the table QR, orders, taps Submit: the order appears on the kitchen board straight away (turn on "Staff must confirm a table's first guest order" in Manager settings if you worry about pranks).
+2. The counter (Live dashboard) sees each table's running total and a BILL REQUESTED badge if the guest asked.
+3. When the guest finishes, staff tap "Print bill" (a provisional bill, 80 mm receipt size), take it to the table, collect payment, then tap Cash / UPI / Card on the dashboard. That issues the GST invoice, which they can print too.
+
+## Speed notes
+- Static files are cached by a service worker (pages: network first; css/js: instant then refreshed; the 14 MB local engine: cached after the first download) and by Vercel cache headers.
+- `vercel.json` pins functions to `bom1` (Mumbai). Create your Postgres in the same region (Supabase: Mumbai / ap-south-1), otherwise every request pays a long round trip. Change `regions` if your users or database are elsewhere.
+- Live pages stop polling while their tab is hidden; the Manager page loads its data in parallel.

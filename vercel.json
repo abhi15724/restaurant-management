@@ -1,1 +1,5 @@
-{ "framework": null, "buildCommand": "npm run vendor", "outputDirectory": "public", "functions": { "api/[...path].mjs": { "maxDuration": 30, "includeFiles": "db/**" } } }
+{ "framework": null, "buildCommand": "npm run vendor", "outputDirectory": "public", "regions": ["bom1"],
+  "functions": { "api/[...path].mjs": { "maxDuration": 30, "includeFiles": "db/**" } },
+  "headers": [
+    { "source": "/vendor/pglite/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=604800, stale-while-revalidate=2592000" }] },
+    { "source": "/(.*)\\.(css|js|mjs|json)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, stale-while-revalidate=86400" }] } ] }

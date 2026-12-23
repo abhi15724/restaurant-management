@@ -5,7 +5,7 @@
 const T=new URLSearchParams(location.search).get('t'),$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');let items=[],cart={};
 async function j(p,b){const r=await fetch('/api/public/'+p+(b?'':'?t='+encodeURIComponent(T)),{method:b?'POST':'GET',headers:{'content-type':'application/json'},body:b&&JSON.stringify({t:T,...b})}),x=await r.json();if(!r.ok)throw new Error(x.error);return x}
 const draw=()=>{$('m').innerHTML=items.map(i=>`<div class=i><span>${E(i.name)}<br><small>₹${i.price} + GST</small></span><span><button data-d=-1 data-i="${i.id}">−</button> ${cart[i.id]||0} <button data-d=1 data-i="${i.id}">+</button></span></div>`).join('');
- const n=Object.values(cart).reduce((a,b)=>a+b,0);$('c').textContent=n?n+' item(s)':'Cart empty'};
+ const n=Object.values(cart).reduce((a,b)=>a+b,0);const sub=Object.entries(cart).reduce((a,[k,q])=>a+q*(items.find(i=>i.id==k)?.price||0),0);$('c').innerHTML=n?`<b>${n} item${n>1?'s':''}</b> · ₹${sub} <small>+ GST</small>`:'<small>Your cart is empty</small>'};
 const LABEL=s=>!s.confirmed?'Waiting for staff to confirm':{new:'Sent to kitchen',preparing:'Being prepared',ready:'Ready',served:'Served'}[s.status]||s.status;
 async function poll(){try{$('st').innerHTML=(await j('status')).map(s=>`<p>Order #${s.kot_no}: ${E(LABEL(s))}</p>`).join('')}catch{}}
 const PS=s=>({claimed:'Waiting for the restaurant to confirm your payment…',confirmed:'Payment received. Thank you!',cancelled:'The restaurant could not find this payment. Please try again or ask the staff.'}[s]||'');
@@ -14,7 +14,7 @@ document.addEventListener('click',async e=>{const d=e.target.dataset;
  if(e.target.id=='py'){try{const p=await j('pay',{});$('pp').innerHTML=`<h3>Pay ₹${p.amount.toFixed(2)} to ${E(p.payee)}</h3>${p.svg}<p><a href="${E(p.upi)}">Open in UPI app</a></p><p><small>Ref ${E(p.ref)}. The money goes straight to the restaurant.</small></p><input id=ut placeholder="UPI reference / UTR (optional)"><button id=pd>I've paid</button><p id=ps></p>`;scrollTo(0,0)}catch(x){alert(x.message)}}
  if(e.target.id=='pd'){try{await j('paid',{utr:$('ut').value});$('ps').textContent=PS('claimed');if(!window.pt)window.pt=setInterval(pollPay,5000)}catch(x){alert(x.message)}}if(d.i){cart[d.i]=Math.max(0,Math.min(10,(cart[d.i]||0)+ +d.d));draw()}
  if(e.target.id=='go'){const it=Object.entries(cart).filter(x=>x[1]).map(([menu_item_id,qty])=>({menu_item_id,qty}));if(!it.length)return;e.target.disabled=true;
-  try{await j('order',{items:it});cart={};draw();alert('Order placed!')}catch(x){alert(x.message)}e.target.disabled=false;poll()}
+  try{const o=await j('order',{items:it});cart={};draw();alert(o.r_confirmed?'Your order was sent to the kitchen!':'Order received. Staff will confirm it shortly.')}catch(x){alert(x.message)}e.target.disabled=false;poll()}
  if(e.target.id=='bl'){try{await j('bill',{});alert('The staff will bring your bill.')}catch(x){alert(x.message)}}});
 j('menu').then(x=>{$('h').textContent=x.outlet+' · Table '+x.table;items=x.items;draw();poll();setInterval(poll,10000)}).catch(()=>{$('h').textContent='This QR code is not valid. Please ask the staff.'});
 </script>

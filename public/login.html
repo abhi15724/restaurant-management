@@ -16,7 +16,7 @@ async function go(kind){try{if(!C.auth_url){localStorage.token=$('tk').value.tri
 async function after(){const iv=localStorage.invite;if(iv){const x=await fetch('/api/invites/redeem',{method:'POST',headers:auth(),body:JSON.stringify({code:iv})});if(x.ok||x.status==400)localStorage.removeItem('invite');if(!x.ok)say((await x.json()).error)}
  await fetch('/api/invites/accept',{method:'POST',headers:auth(),body:'{}'});const r=await fetch('/api/me',{headers:auth()});
  if(r.status==401){localStorage.removeItem('token');return say('Session expired, sign in again')}
- const me=await r.json();if(!r.ok){say(me.error||'Something went wrong. Try again.');return}$('a').hidden=true;if(!me.role){$('o').hidden=false;return}location={owner:'/dashboard.html',manager:'/dashboard.html',cashier:'/',chef:'/kot.html'}[me.role]}
+ const me=await r.json();if(!r.ok){say(me.error||'Something went wrong. Try again.');return}$('a').hidden=true;if(!me.role){$('o').hidden=false;return}location={owner:'/dashboard.html',manager:'/dashboard.html',cashier:'/dashboard.html',chef:'/kot.html'}[me.role]}
 async function org(){const r=await fetch('/api/org',{method:'POST',headers:auth(),body:JSON.stringify({name:$('n').value,outlet_name:$('u').value,prefix:$('x').value})});
  if(!r.ok)return say((await r.json()).error);location='/admin.html'}
 init();
