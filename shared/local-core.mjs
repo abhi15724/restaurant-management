@@ -1,7 +1,7 @@
 // In-browser mode: the same SQL and routes as the server, running on PGlite (Postgres in WebAssembly) saved in the browser's IndexedDB.
 // Pure module: PGlite and the route handlers are injected so Node can test it. Single user (the seeded demo owner), no login.
 const DEMO = '00000000-0000-0000-0000-0000000000d1';
-export async function makeLocal({ PGlite, handle, seedDemo, migrations, dbUrl, options = {} }) {
+export async function makeLocal({ PGlite, handle, seedDemo, migrations, dbUrl, options = {}, reason = '' }) {
   const db = new PGlite(dbUrl, options); await db.waitReady;
   await db.exec('create table if not exists schema_migrations(name text primary key)');
   for (const m of migrations) { if ((await db.query('select 1 from schema_migrations where name=$1', [m.name])).rows.length) continue;
@@ -14,7 +14,7 @@ export async function makeLocal({ PGlite, handle, seedDemo, migrations, dbUrl, o
   const json = (status, data, type = 'application/json') => new Response(typeof data === 'string' ? data : JSON.stringify(data), { status, headers: { 'content-type': type } });
   return async function localFetch(url, opts = {}) {
     const u = new URL(url, 'http://local'), method = (opts.method || 'GET').toUpperCase(), p = u.pathname;
-    if (p === '/api/config') return json(200, { auth_disabled: true, local_mode: true, auth_url: null, anon_key: null });
+    if (p === '/api/config') return json(200, { auth_disabled: true, local_mode: true, local_reason: reason, auth_url: null, anon_key: null });
     if (p.startsWith('/api/public/')) return json(400, { error: 'Guest QR ordering needs the online version.' });
     if (p === '/api/tables' && method === 'GET') return json(200, []);
     if (p.startsWith('/api/tables')) return json(400, { error: 'QR tables need the online version, because guests phones must reach a server.' });

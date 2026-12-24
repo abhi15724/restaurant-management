@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/db.test.mjs && node tests/api.test.mjs && node tests/local.test.mjs",
+    "test": "node tests/db.test.mjs && node tests/api.test.mjs && node tests/local.test.mjs && node tests/localjs.test.mjs",
     "dev": "node dev.mjs",
     "migrate": "node migrate.mjs",
     "test:pg": "node tests/pg-run.mjs",

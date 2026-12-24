@@ -53,3 +53,7 @@ In Supabase > Authentication: set Site URL to your Vercel address; for testing y
 
 ## Manager pages
 The sidebar "Manager" item opens a dropdown (on phones: an overview page) with six standalone pages under `/manager/`: Inventory, Menu, Team, Invoice settings, Staff, Accounts. They share `public/mgr.js`.
+
+## Online first, browser storage only as a fallback
+Every page first asks `/api/health` (can the server reach Supabase?). If yes, everything is saved in Supabase. If not, the app saves to this browser instead and a banner says why, with a "Try the online server again" link (`?retry=1`). Browser data is never copied to Supabase automatically.
+`/api/health` should return `{"ok":true}` once Vercel has the environment variables and the database password is right.

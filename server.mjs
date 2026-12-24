@@ -44,6 +44,9 @@ export async function makeHandler() {
             case '/api/public/bill': await q('select public_request_bill($1,$2)', [tk.d, tk.v]); return { ok: 1 }; } return null; });
           return r === null ? send(404, { error: 'not found' }) : send(200, r);
         } catch (e) { return send(400, { error: e.code === 'P0001' ? e.message : 'request failed' }); } }
+      if (u.pathname === '/api/health') { // the app uses this to decide between the online server and browser-only storage
+        try { await Promise.race([run(GUEST, q => q('select 1 as ok')), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]); return send(200, { ok: true }); }
+        catch { return send(503, { error: 'the online database is not reachable' }); } }
       if (u.pathname === '/api/config') return send(200, { auth_disabled: noAuth, auth_url: process.env.AUTH_URL || null, anon_key: process.env.AUTH_ANON_KEY || null });
       let uid, email; if (noAuth) uid = DEMO; else try { const pl = (await jwtVerify((/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1] || '', key, { algorithms: algs, audience: process.env.JWT_AUDIENCE || undefined })).payload; uid = pl.sub; email = (pl.email_verified === true || pl.user_metadata?.email_verified === true) ? pl.email : ''; if (!UUID.test(uid)) throw 0; } catch { return send(401, { error: 'unauthenticated' }); }
       const body = req.method !== 'GET' ? await readJson(req) : {};

@@ -160,4 +160,5 @@ await t('guest order reaches the kitchen at once (default); counter sees the bil
 await t('Manager pages are separate static pages sharing mgr.js', async () => {
   for (const k of ['inventory', 'menu', 'team', 'settings', 'staff', 'accounts']) { const r = await fetch(`${B}/manager/${k}.html`); assert.equal(r.status, 200); assert.match(await r.text(), /src=\/mgr\.js/); }
   assert.equal((await fetch(B + '/mgr.js')).status, 200); assert.match(await (await fetch(B + '/admin.html')).text(), /manager\/inventory\.html/); });
+await t('health: database reachable', async () => { const r = await fetch(B + '/api/health'); assert.equal(r.status, 200); assert.equal((await r.json()).ok, true); });
 console.log(`passed ${pass}, failed ${fail}`); srv.close(); process.exit(fail ? 1 : 0);
