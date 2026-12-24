@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Team · Restaurant Kart</title>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Team <small id=msg></small></h3><p><small>Invite staff and see who has access. Each person gets a single-use link.</small></p>
+<section><b>People and invites</b><table id=tm></table></section>
+<section><b>Invite someone</b><input id=te type=email placeholder="Staff email"><select id=tr><option>cashier<option>chef<option>manager</select><button onclick=inv()>Create invite link</button><br><small>Cashiers bill tables, chefs see the kitchen, managers run the restaurant.</small></section>
+<script src=/mgr.js></script><script>
+async function reload(){$('tm').innerHTML=rows(['Type','Who','Role'],await api('team?outlet='+O),t=>`<td>${E(t.kind)}<td>${E(t.who)}<td>${E(t.role)}`,'Just you so far.')}
+async function inv(){try{const r=await api('invites',{email:v('te'),role:v('tr')});$('msg').textContent='Send this link: '+location.origin+'/login.html?invite='+r.code;reload()}catch(e){$('msg').textContent=e.message}}
+boot();
+</script>

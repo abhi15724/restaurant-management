@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Bill · Restaurant Kart</title><script src=/local.js></script>
+<style>@page{size:80mm auto;margin:4mm}body{font:14px monospace;max-width:380px;margin:12px auto}td{padding:1px 6px}.r{text-align:right}@media print{button{display:none}}</style>
+<div id=r>Loading…</div><button onclick=print()>Print</button>
+<script>
+const P=new URLSearchParams(location.search),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),$=i=>document.getElementById(i),M=x=>Number(x).toFixed(2);
+fetch(`/api/bill-preview?outlet=${encodeURIComponent(P.get('outlet'))}&label=${encodeURIComponent(P.get('label'))}`,{headers:{authorization:'Bearer '+(localStorage.token||(location='/login.html'))}}).then(async r=>{const o=await r.json();if(!r.ok)throw new Error(o.error||'Not found');
+ $('r').innerHTML=`<b>${E(o.legal_name||o.org_name)}</b><br>${E(o.address||'')}<br>GSTIN: ${E(o.gstin||'not set')}<hr><b>BILL · Table ${E(o.label)}</b><br>${new Date().toLocaleString('en-IN')}<br><small>Provisional bill. The tax invoice is issued once payment is received.</small>
+ <table>${o.items.map(i=>`<tr><td>${E(i.name)}<td>${i.qty} × ${i.price}<td class=r>${M(i.amount)}`).join('')}</table><hr>Subtotal ${M(o.subtotal)}<br>CGST (${o.gst_rate/2}%) ${M(o.cgst)}<br>SGST (${o.gst_rate/2}%) ${M(o.sgst)}<br><b>Amount due ₹${M(o.total)}</b>`}).then(()=>{if(P.get('print')==='1')setTimeout(print,400)}).catch(e=>$('r').textContent=e.message);
+</script>

@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Invoice settings · Restaurant Kart</title>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Invoice settings <small id=msg></small></h3><p><small>Details printed on your bills and invoices, tax rate, guest payments and ordering rules.</small></p>
+<section><b>Business details</b><input id=ln placeholder="Legal name"><input id=ad placeholder=Address size=30><input id=gs placeholder=GSTIN><input id=fs placeholder="FSSAI (14 digits)" size=18><input id=gr placeholder="GST %" size=6></section>
+<section><b>Guest ordering and payment</b><input id=up placeholder="UPI ID for guest payments (name@bank)" size=34><label style="display:block;margin:10px 0"><input type=checkbox id=gc> Staff must confirm a table's first guest order before it reaches the kitchen</label>
+<button onclick="add('settings',{legal_name:v('ln'),address:v('ad'),gstin:v('gs').toUpperCase(),fssai:v('fs'),gst_rate:+v('gr'),upi_vpa:v('up').trim(),guest_confirm:$('gc').checked},'PUT')">Save settings</button></section>
+<section><b>Invoice numbering</b><p><small>Lists any missing numbers in each device's invoice series, which you may need to explain to an auditor.</small></p><button class=ghost onclick=gaps()>Check invoice gaps</button><pre id=gp></pre></section>
+<script src=/mgr.js></script><script>
+async function reload(){const x=await api('settings?outlet='+O);$('ln').value=x.legal_name||'';$('ad').value=x.address||'';$('gs').value=x.gstin||'';$('fs').value=x.fssai||'';$('gr').value=x.gst_rate;$('up').value=x.upi_vpa||'';$('gc').checked=!!x.guest_confirm}
+async function gaps(){const g=await api('invoice-gaps?outlet='+O);$('gp').textContent=g.length?g.map(x=>'Device '+x.device+' missing #'+x.missing).join('\n'):'No gaps'}
+boot();
+</script>

@@ -1,0 +1,14 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Menu · Restaurant Kart</title>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Menu <small id=msg></small></h3><p><small>Dishes, prices and recipes. Food cost and margin are worked out from your ingredient costs.</small></p>
+<section><b>Dishes</b><table id=mnu></table></section>
+<section><b>Add or edit a dish</b><input id=mn placeholder="Dish name"><input id=mp placeholder="Price ₹ (without GST)" size=20><br><small>Recipe: what goes into one dish</small><br><select id=rg></select><input id=rq placeholder="Qty per dish" size=12><button class=ghost onclick="R.push({ingredient_id:v('rg'),qty:+v('rq'),name:$('rg').selectedOptions[0].text});rl()">+ Add ingredient</button> <span id=rl></span><br><button onclick=save()>Save dish</button><button class=ghost onclick=clr()>Clear form</button></section>
+<script src=/mgr.js></script><script>
+let R=[],ED=null,MM=[];const rl=()=>$('rl').textContent=R.map(r=>r.name+' '+r.qty).join(', ');
+async function reload(){const [I,M]=await Promise.all([api('ingredients?outlet='+O),api('menu-items?outlet='+O)]);MM=M;
+ $('rg').innerHTML=I.map(i=>`<option value="${i.id}">${E(i.name)}`).join('');
+ $('mnu').innerHTML=rows(['Dish','Price','Food cost','Margin',''],M.map((m,i)=>({m,i})),({m,i})=>`<td>${E(m.name)}<td>₹${m.price}<td>₹${m.food_cost.toFixed(2)}<td>${m.price?Math.round(100*(m.price-m.food_cost)/m.price)+'%':''}<td><button onclick=edit(${i})>Edit</button><button onclick=del(${i})>Delete</button>`,'No dishes yet. Add one below.')}
+const clr=()=>{ED=null;R=[];$('mn').value=$('mp').value='';rl()},save=()=>add('menu-items',{id:ED,name:v('mn'),price:+v('mp'),recipe:R},ED?'PUT':'POST').then(clr);
+const edit=i=>{const m=MM[i];ED=m.id;$('mn').value=m.name;$('mp').value=m.price;R=m.recipe.map(r=>({...r}));rl();scrollTo(0,document.body.scrollHeight)},del=i=>confirm('Remove '+MM[i].name+'?')&&add('menu-items',{id:MM[i].id},'DELETE');
+boot();
+</script>

@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Accounts · Restaurant Kart</title>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Accounts <small id=msg></small></h3><p><small>Profit and loss, GST export and expenses.</small></p>
+<section><b>Profit and loss</b><input type=date id=f><input type=date id=t><button onclick=pnl()>Show report</button><button class=ghost onclick=csv()>Download GST CSV</button><div id=p style="margin-top:12px"></div></section>
+<section><b>Add an expense</b><input id=ec placeholder="Category, e.g. rent"><input id=ea placeholder="Amount ₹" size=12><button onclick="add('expenses',{category:v('ec'),amount:+v('ea')})">Add expense</button></section>
+<script src=/mgr.js></script><script>
+const money=x=>'₹'+Number(x).toLocaleString('en-IN',{maximumFractionDigits:2});
+async function reload(){if(!$('f').value){const d=new Date().toISOString();$('f').value=d.slice(0,8)+'01';$('t').value=d.slice(0,10)}await pnl()}
+async function pnl(){const p=await api(`pnl?outlet=${O}&from=${v('f')}&to=${v('t')}`);
+ $('p').innerHTML=`<div class=stats><div class=stat><small>Revenue (ex-GST)</small><b>${money(p.revenue)}</b></div><div class=stat><small>Food cost</small><b>${money(p.cogs)}</b></div><div class=stat><small>Expenses</small><b>${money(p.expenses)}</b></div><div class=stat><small>Profit</small><b style="color:var(${p.profit<0?'--bad':'--ok'})">${money(p.profit)}</b></div></div>`}
+async function csv(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([await api(`gst.csv?outlet=${O}&from=${v('f')}&to=${v('t')}`)],{type:'text/csv'}));a.download='gst.csv';a.click()}
+boot();
+</script>

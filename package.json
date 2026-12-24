@@ -1,0 +1,22 @@
+{
+  "name": "restaurant-kart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node tests/db.test.mjs && node tests/api.test.mjs && node tests/local.test.mjs",
+    "dev": "node dev.mjs",
+    "migrate": "node migrate.mjs",
+    "test:pg": "node tests/pg-run.mjs",
+    "vendor": "node scripts/vendor.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.2.17",
+    "jose": "^6.2.19",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "embedded-postgres": "^19.0.0-beta.20"
+  },
+  "description": "Restaurant Kart: billing, kitchen, inventory, staff and accounts for restaurants"
+}

@@ -1,0 +1,13 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Staff · Restaurant Kart</title>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Staff <small id=msg></small></h3><p><small>Staff list, attendance and monthly payroll.</small></p>
+<section><b>Staff</b><table id=stf></table></section>
+<section><b>Add a staff member</b><input id=sn placeholder=Name><input id=ss placeholder="Monthly salary ₹" size=16><input id=sp placeholder="PF %" size=6><button onclick="add('staff',{name:v('sn'),monthly_salary:+v('ss'),pf_pct:+v('sp')||0})">Add staff</button></section>
+<section><b>Mark attendance</b><select id=sid></select><input id=sd type=date><button onclick="add('attendance',{staff_id:v('sid'),day:v('sd'),present:true})">Mark present</button></section>
+<section><b>Run payroll</b><p><small>Pay is salary × days present ÷ 26 (maximum 26 days), minus PF and advances. It is booked as an expense.</small></p><input id=pm type=month><button onclick="add('payroll',{month:v('pm')})">Run payroll</button></section>
+<script src=/mgr.js></script><script>
+async function reload(){const S=await api('staff?outlet='+O);
+ $('stf').innerHTML=rows(['Name','Salary','PF'],S,s=>`<td>${E(s.name)}<td>₹${s.monthly_salary}<td>${s.pf_pct}%`,'No staff yet. Add the first one below.');
+ $('sid').innerHTML=S.map(s=>`<option value="${s.id}">${E(s.name)}`).join('');$('sd').value=$('sd').value||new Date().toISOString().slice(0,10)}
+boot();
+</script>

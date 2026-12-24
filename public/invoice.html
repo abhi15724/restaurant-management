@@ -1,0 +1,8 @@
+<!doctype html><meta charset=utf-8><title>Tax invoice · Restaurant Kart</title><script src=/local.js></script><style>@page{size:80mm auto;margin:4mm}body{font:14px monospace;max-width:380px;margin:12px auto}td{padding:1px 6px}@media print{button{display:none}}</style>
+<div id=r>Loading…</div><button onclick=print()>Print</button>
+<script>
+const P=new URLSearchParams(location.search),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),$=i=>document.getElementById(i);
+fetch(`/api/invoice?outlet=${encodeURIComponent(P.get('outlet'))}&id=${encodeURIComponent(P.get('id'))}`,{headers:{authorization:'Bearer '+(localStorage.token||(location='/login.html'))}}).then(async r=>{const o=await r.json();if(!r.ok||!o.invoice_no)throw new Error(o.error||'Not found');
+ $('r').innerHTML=`<b>${E(o.legal_name||o.org_name)}</b><br>${E(o.address||'')}<br>GSTIN: ${E(o.gstin||'not set')} · FSSAI: ${E(o.fssai||'not set')}<hr><b>TAX INVOICE</b> ${E(o.invoice_no)}<br>${new Date(o.created_at).toLocaleString('en-IN')}
+ <table>${o.items.map(i=>`<tr><td>${E(i.name)}<td>${i.qty} × ${i.price}<td>${(i.qty*i.price).toFixed(2)}`).join('')}</table><hr>Subtotal ${o.subtotal.toFixed(2)}<br>Discount ${o.discount.toFixed(2)}<br>CGST (${o.gst_rate/2}%) ${o.cgst.toFixed(2)}<br>SGST (${o.gst_rate/2}%) ${o.sgst.toFixed(2)}<br><b>Total ₹${o.total.toFixed(2)}</b>`}).then(()=>{if(P.get('print')==='1')setTimeout(print,400)}).catch(e=>$('r').textContent=e.message);
+</script>

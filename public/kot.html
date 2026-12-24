@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Kitchen · Restaurant Kart</title>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Kitchen <small id=s></small></h3><div id=b></div>
+<script>
+const H={'content-type':'application/json',authorization:'Bearer '+(localStorage.token||(location='/login.html'))},$=i=>document.getElementById(i),E=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),NEXT={new:'preparing',preparing:'ready',ready:'served'};let O,ROLE;const SEEN=new Set(),beep=()=>{try{const c=new AudioContext(),o=c.createOscillator();o.connect(c.destination);o.start();setTimeout(()=>o.stop(),250)}catch{}};
+const post=(p,b)=>fetch('/api/'+p,{method:'POST',headers:H,body:JSON.stringify({outlet:O,...b})});
+async function tick(){if(document.hidden)return;try{if(!O){O=(await(await fetch('/api/menu',{headers:H})).json()).outlet.id;ROLE=(await(await fetch('/api/me',{headers:H})).json()).role}
+ const [a,b]=await Promise.all(['tickets','kot'].map(p=>fetch(`/api/${p}?outlet=${O}`,{headers:H})));if(a.status==401){localStorage.removeItem('token');location='/login.html'}
+ const card=(k,x,title)=>{const st=x.status||x.kot_status;return `<div class="k s-${st}"><b>${E(title)}</b> <span class="chip s-${st}">${st}</span><br>${(x.items||[]).map(i=>E(i.name)+' × '+i.qty).join('<br>')}<button data-k=${k} data-i="${x.id}" data-s="${NEXT[st]}">→ ${NEXT[st]}</button>${k=='t'&&['owner','manager'].includes(ROLE)?`<button data-v="${x.id}">Void</button>`:''}</div>`};
+ const T=await a.json();if(SEEN.size&&T.some(x=>!SEEN.has(x.id)))beep();T.forEach(x=>SEEN.add(x.id));$('b').innerHTML=T.map(x=>card('t',x,'Table '+x.label+' · KOT '+x.kot_no)).join('')+(await b.json()).map(x=>card('o',x,'Bill '+x.invoice_no)).join('');$('s').textContent=''}catch{$('s').textContent='offline'}}
+document.addEventListener('click',async e=>{const d=e.target.dataset;
+ if(d.i)await post(d.k=='t'?'tickets/status':'kot/status',d.k=='t'?{ticket_id:d.i,status:d.s}:{order_id:d.i,status:d.s});
+ if(d.v){const reason=prompt('Reason for voiding?');if(reason)await post('tickets/void',{ticket_id:d.v,reason})}tick()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});setInterval(tick,5000);tick();
+</script>

@@ -1,0 +1,12 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Inventory · Restaurant Kart</title>
+<script src=/local.js></script><link rel=stylesheet href=/style.css><script src=/nav.js></script>
+<main><h3>Inventory <small id=msg></small></h3><p><small>Ingredients, stock levels, purchases and wastage.</small></p>
+<section><b>Stock</b><table id=inv></table></section>
+<section><b>Add an ingredient</b><input id=in placeholder="Name, e.g. paneer"><input id=iu placeholder="Unit, e.g. kg" size=10><button onclick="add('ingredients',{name:v('in'),unit:v('iu')})">Add ingredient</button></section>
+<section><b>Record a purchase or wastage</b><select id=ing></select><input id=pq placeholder=Quantity size=8><input id=pc placeholder="Total cost ₹ (purchase)" size=18><button onclick="add('purchases',{ingredient_id:v('ing'),qty:+v('pq'),cost:+v('pc')})">Record purchase</button><button class=ghost onclick="add('wastage',{ingredient_id:v('ing'),qty:+v('pq')})">Record wastage</button></section>
+<script src=/mgr.js></script><script>
+async function reload(){const I=await api('ingredients?outlet='+O);
+ $('inv').innerHTML=rows(['Item','Stock','Avg cost'],I,i=>`<td>${E(i.name)}<td>${i.stock} ${E(i.unit)}<td>₹${i.avg_cost.toFixed(2)}`,'No ingredients yet. Add your first one below.');
+ $('ing').innerHTML=I.map(i=>`<option value="${i.id}">${E(i.name)}`).join('')}
+boot();
+</script>
