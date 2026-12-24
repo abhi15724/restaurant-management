@@ -50,3 +50,4 @@ td.empty{text-align:center;color:var(--muted);padding:26px}
 .top .grp{display:flex;flex-direction:column}.top .chev{margin-left:auto;width:14px;height:14px;transition:transform .2s}.top .grp.open .chev{transform:rotate(180deg)}.top a.in{color:#fff}
 .top .sub{display:none;flex-direction:column;gap:1px;margin:2px 0 4px 20px;padding-left:10px;border-left:1px solid #ffffff26}.top .grp.open .sub{display:flex}.top .sub a{padding:7px 10px;font-size:14px}.top .sub a.on{background:#ffffff1f;color:#fff}
 @media(max-width:900px){.top .sub{display:none!important}.top .chev{display:none}}
+.msg.ok{background:#f0fdf4;color:#166534}

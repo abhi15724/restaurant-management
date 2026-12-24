@@ -4,15 +4,18 @@
 <button onclick="go('token')">Sign in</button><button class=ghost onclick="go('signup')">Create account</button></div>
 <div id=o hidden><h3>Set up your restaurant</h3><input id=n placeholder="Restaurant name"><input id=u placeholder="Outlet name, e.g. Main"><input id=x placeholder="Invoice prefix, e.g. MC" maxlength=6><button onclick=org()>Create restaurant</button></div></div></div>
 <script>
-const $=i=>document.getElementById(i),say=t=>$('m').textContent=t,DEF='The server is not configured yet. In Vercel, add the environment variables (see README) and redeploy.';let C={};
+const $=i=>document.getElementById(i),say=(t,ok)=>{$('m').textContent=t;$('m').className='msg'+(ok?' ok':'')},FRIENDLY={email_not_confirmed:'Please confirm your email first: open the link we sent you (check spam), then sign in.',over_email_send_rate_limit:'Too many confirmation emails were sent. Wait a while, or ask the owner to switch off email confirmation.',invalid_credentials:'Wrong email or password.',user_already_exists:'This email is already registered. Please sign in.',weak_password:'Choose a stronger password (at least 6 characters).',anonymous_provider_disabled:'Enter your email and password.',validation_failed:'Enter a valid email and password.'},DEF='The server is not configured yet. In Vercel, add the environment variables (see README) and redeploy.';let C={};
 const auth=()=>({authorization:'Bearer '+localStorage.token,'content-type':'application/json'});
 async function init(){const iv=new URLSearchParams(location.search).get('invite');if(iv)localStorage.invite=iv;
  try{const r=await fetch('/api/config'),j=await r.json();if(!r.ok)throw new Error(j.error||'config');C=j}catch(e){say(e.name==='SyntaxError'||e.message==='config'?DEF:e.message);$('a').hidden=true;return}
  if(C.auth_disabled){localStorage.token='test-mode';location='/dashboard.html';return}
  if(!C.auth_url)$('tk').hidden=false;if(localStorage.token)after()}
 async function go(kind){try{if(!C.auth_url){localStorage.token=$('tk').value.trim();return after()}
- const r=await fetch(C.auth_url+'/auth/v1/'+(kind=='signup'?'signup':'token?grant_type=password'),{method:'POST',headers:{apikey:C.anon_key,'content-type':'application/json'},body:JSON.stringify({email:$('e').value,password:$('p').value})}),j=await r.json();
- if(!j.access_token)return say(j.error_description||j.msg||'Check your email to confirm, then sign in');localStorage.token=j.access_token;after()}catch(e){say(e.message)}}
+ const email=$('e').value.trim(),password=$('p').value;if(!email||password.length<6)return say('Enter your email and a password of at least 6 characters.');
+ const r=await fetch(C.auth_url+'/auth/v1/'+(kind=='signup'?'signup':'token?grant_type=password'),{method:'POST',headers:{apikey:C.anon_key,'content-type':'application/json'},body:JSON.stringify({email,password})}),j=await r.json();
+ if(j.access_token){localStorage.token=j.access_token;say('');return after()}
+ if(r.ok&&kind=='signup')return say('Account created. We sent a confirmation email to '+email+'. Open it, then come back and sign in.',true);
+ say(FRIENDLY[j.error_code]||j.error_description||j.msg||'Something went wrong. Please try again.')}catch(e){say(e.message)}}
 async function after(){const iv=localStorage.invite;if(iv){const x=await fetch('/api/invites/redeem',{method:'POST',headers:auth(),body:JSON.stringify({code:iv})});if(x.ok||x.status==400)localStorage.removeItem('invite');if(!x.ok)say((await x.json()).error)}
  await fetch('/api/invites/accept',{method:'POST',headers:auth(),body:'{}'});const r=await fetch('/api/me',{headers:auth()});
  if(r.status==401){localStorage.removeItem('token');return say('Session expired, sign in again')}
