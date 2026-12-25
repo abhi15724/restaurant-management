@@ -13,7 +13,8 @@ function draw(){let t=0;$('l').innerHTML=menu.filter(i=>cart[i.id]).map(i=>{t+=c
  $('t').textContent='Subtotal ₹'+t+' (+GST at billing)';const f=Q().filter(b=>b.err).length;$('q').textContent=(Q().length-f)+' pending sync, '+f+' failed'}
 async function sync(){if(busy)return;busy=1;try{for(const b of Q().filter(b=>!b.err)){const r=await fetch('/api/bills',{method:'POST',headers:H,body:JSON.stringify(b)}),j=await r.json();
  SQ(Q().map(x=>x.client_id!==b.client_id?x:r.ok?null:{...x,err:j.error}).filter(Boolean));if(r.ok)$('s').innerHTML='Billed '+E(j.invoice_no)+' ₹'+j.total+' <a target=_blank href="/invoice.html?outlet='+outlet+'&id='+j.id+'">Print</a>'}}catch{}busy=0;draw()}
-async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:H,body:b&&JSON.stringify({outlet,...b})}),j=await r.json();if(!r.ok)throw new Error(j.error);return j}
+const jx=async r=>{const t=await r.text();try{return JSON.parse(t)}catch{return{error:r.status>=500?'The server did not answer in time. Wait a few seconds and try again.':'Unexpected reply from the server.'}}};
+async function api(p,b){const r=await fetch('/api/'+p,{method:b?'POST':'GET',headers:H,body:b&&JSON.stringify({outlet,...b})}),j=await jx(r);if(!r.ok)throw new Error(j.error);return j}
 const showTab=async()=>{const t=$('tb').value.trim();try{$('tv').textContent=t?(await api(`tab?outlet=${outlet}&label=${encodeURIComponent(t)}`)).map(i=>i.name+' × '+i.qty).join('\n'):''}catch{}};
 $('tb').onchange=showTab;
 $('snd').onclick=async()=>{const t=$('tb').value.trim(),items=Object.entries(cart).map(([menu_item_id,qty])=>({menu_item_id,qty}));if(!t||!items.length)return;
