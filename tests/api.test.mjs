@@ -161,4 +161,7 @@ await t('Manager pages are separate static pages sharing mgr.js', async () => {
   for (const k of ['inventory', 'menu', 'team', 'settings', 'staff', 'accounts']) { const r = await fetch(`${B}/manager/${k}.html`); assert.equal(r.status, 200); assert.match(await r.text(), /src=\/mgr\.js/); }
   assert.equal((await fetch(B + '/mgr.js')).status, 200); assert.match(await (await fetch(B + '/admin.html')).text(), /manager\/inventory\.html/); });
 await t('health: database reachable', async () => { const r = await fetch(B + '/api/health'); assert.equal(r.status, 200); assert.equal((await r.json()).ok, true); });
+await t('adding a table without an outlet gives a clear message, not "forbidden"; wrong role names the role', async () => {
+  const r = await fetch(B + '/api/tables', { method: 'POST', headers: H, body: JSON.stringify({ label: 'X1' }) }); assert.equal(r.status, 400); assert.match((await r.json()).error, /not finished loading/);
+  const c = await post('tables', { label: 'X2' }, HC); assert.equal(c[0], 403); assert.match(c[1].error, /Your role \(chef\)/); });
 console.log(`passed ${pass}, failed ${fail}`); srv.close(); process.exit(fail ? 1 : 0);

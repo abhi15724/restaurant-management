@@ -12,7 +12,7 @@ export async function seedDemo(q, DEMO) {
 }
 export async function handle({ method, pathname, P, body, q, email, deps }) {
   const rt = method + ' ' + pathname, o = body.outlet || P.get('outlet');
-        const need = MGR.has(rt) ? ['owner', 'manager'] : ROLES[rt]; if (need) { const r = (await q('select my_role(org_id) r from outlets where id=$1', [o]))[0]?.r; if (!need.includes(r)) return [403, { error: 'forbidden' }]; }
+        const need = MGR.has(rt) ? ['owner', 'manager'] : ROLES[rt]; if (need && !o) return [400, { error: 'The page has not finished loading (no outlet selected). Reload and try again.' }]; if (need) { const r = (await q('select my_role(org_id) r from outlets where id=$1', [o]))[0]?.r; if (!need.includes(r)) return [403, { error: `Your role (${r || 'none'}) cannot do this here.` }]; }
         switch (rt) {
           case 'POST /api/org': { const id = (await q('select create_org($1,$2,$3) id', [body.name, body.outlet_name, body.prefix]))[0].id; return [200, { org: id, outlet: (await q('select id from outlets where org_id=$1', [id]))[0].id }]; }
           case 'GET /api/menu': return [200, { outlet: (await q('select id,name from outlets limit 1'))[0], items: await q('select id,name,price::float from menu_items where active order by name') }];

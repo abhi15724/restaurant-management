@@ -50,7 +50,7 @@ export async function makeHandler() {
       if (u.pathname === '/api/config') return send(200, { auth_disabled: noAuth, auth_url: process.env.AUTH_URL || null, anon_key: process.env.AUTH_ANON_KEY || null });
       let uid, email; if (noAuth) uid = DEMO; else try { const pl = (await jwtVerify((/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1] || '', key, { algorithms: algs, audience: process.env.JWT_AUDIENCE || undefined })).payload; uid = pl.sub; email = (pl.email_verified === true || pl.user_metadata?.email_verified === true) ? pl.email : ''; if (!UUID.test(uid)) throw 0; } catch { return send(401, { error: 'unauthenticated' }); }
       const body = req.method !== 'GET' ? await readJson(req) : {};
-      const out = await run(uid, q => handle({ method: req.method, pathname: u.pathname, P, body, q, email, deps: { baseUrl: process.env.PUBLIC_URL || 'http://' + req.headers.host, makeQr, qrSvg: url => QRCode.toString(url, { type: 'svg', margin: 1 }) } }));
+      const out = await run(uid, q => handle({ method: req.method, pathname: u.pathname, P, body, q, email, deps: { baseUrl: process.env.PUBLIC_URL || (req.headers['x-forwarded-proto'] || 'http') + '://' + req.headers.host, makeQr, qrSvg: url => QRCode.toString(url, { type: 'svg', margin: 1 }) } }));
       send(out[0], out[1], out[2]);
     } catch (e) { send(400, { error: e.message }); } };
 }
