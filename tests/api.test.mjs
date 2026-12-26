@@ -165,4 +165,12 @@ await t('adding a table without an outlet gives a clear message, not "forbidden"
   const r = await fetch(B + '/api/tables', { method: 'POST', headers: H, body: JSON.stringify({ label: 'X1' }) }); assert.equal(r.status, 400); assert.match((await r.json()).error, /not finished loading/);
   const c = await post('tables', { label: 'X2' }, HC); assert.equal(c[0], 403); assert.match(c[1].error, /Your role \(chef\)/); });
 await t('menu reports the restaurant name for the printable QR card', async () => assert.equal((await (await fetch(B + '/api/menu', { headers: H })).json()).outlet.org_name, 'Demo Cafe'));
+await t('server accepts the flat form of nested paths (what the browser sends on Vercel)', async () => {
+  assert.equal((await fetch(B + '/api/public__menu')).status, 404); // no table token -> reaches the guest route
+  const row = (await get('tables'))[1].find(x => x.label === 'T7'); const r = await fetch(B + '/api/tables__rotate', { method: 'POST', headers: H, body: JSON.stringify({ outlet: menu.outlet.id, id: row.id }) }); assert.equal(r.status, 200); assert.equal((await r.json()).ok, 1);
+  assert.equal((await fetch(`${B}/api/tickets?outlet=${menu.outlet.id}`, { headers: H })).status, 200); assert.equal((await fetch(`${B}/api/tabs__items`, { method: 'POST', headers: H, body: JSON.stringify({ outlet: menu.outlet.id, label: 'Z9', items: [] }) })).status, 400); });
+await t('QR link is always a full https address, even if PUBLIC_URL was typed without it', async () => {
+  const keep = process.env.PUBLIC_URL; process.env.PUBLIC_URL = ' mydhaba.vercel.app/ ';
+  const u1 = (await get('tables'))[1][0].url; process.env.PUBLIC_URL = 'https://shop.example.in'; const u2 = (await get('tables'))[1][0].url; delete process.env.PUBLIC_URL; if (keep) process.env.PUBLIC_URL = keep;
+  assert.match(u1, /^https:\/\/mydhaba\.vercel\.app\/order\.html\?t=/); assert.match(u2, /^https:\/\/shop\.example\.in\/order\.html\?t=/); });
 console.log(`passed ${pass}, failed ${fail}`); srv.close(); process.exit(fail ? 1 : 0);

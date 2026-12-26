@@ -1,6 +1,7 @@
 // Auth: Bearer JWT (HS256, secret in JWT_SECRET, user id in `sub`). DB: DATABASE_URL (Postgres) or in-memory PGlite with a demo tenant (dev/test only).
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { jwtVerify, createRemoteJWKSet } from 'jose'; import crypto from 'crypto'; import QRCode from 'qrcode'; import { handle, seedDemo } from './shared/routes.mjs';
 const DEMO = '00000000-0000-0000-0000-0000000000d1', UUID = /^[0-9a-f-]{36}$/i, MIME = { html: 'text/html', js: 'text/javascript', json: 'application/json' };
+const normBase = (v, req) => { let b = String(v || '').trim().replace(/\/+$/, ''); if (!b) return String(req.headers['x-forwarded-proto'] || 'http').split(',')[0].trim() + '://' + req.headers.host; return /^https?:\/\//i.test(b) ? b : 'https://' + b; }; // a QR without https:// is shown by phones as plain text
 const GUEST = '00000000-0000-0000-0000-000000000000', hits = new Map();
 const readJson = async req => { const b = req.body; // Vercel may pre-parse the body; plain Node streams it
   if (b !== undefined && b !== null && b !== '') return Buffer.isBuffer(b) ? JSON.parse(b.toString()) : typeof b === 'string' ? JSON.parse(b) : b;
@@ -27,6 +28,7 @@ export async function makeHandler() {
   return async (req, res) => {
     const u = new URL(req.url, 'http://x'), P = u.searchParams, send = (c, b, t = 'application/json') => { res.writeHead(c, { 'content-type': t }); res.end(typeof b === 'string' || Buffer.isBuffer(b) ? b : JSON.stringify(b)); };
     try {
+      if (u.pathname.startsWith('/api/')) u.pathname = u.pathname.replace(/__/g, '/'); // the browser sends /api/a__b so hosting never has to route nested paths
       if (!u.pathname.startsWith('/api/')) { const p = path.join('public', path.normalize('/' + (u.pathname === '/' ? 'index.html' : u.pathname)));
         return fs.existsSync(p) && fs.statSync(p).isFile() ? send(200, fs.readFileSync(p), MIME[p.split('.').pop()] || 'text/plain') : send(404, 'not found', 'text/plain'); }
       if (u.pathname.startsWith('/api/public/')) { // guests: no login; signed table token only; per-IP rate limit (behind a proxy, make sure the real client IP reaches Node)
@@ -50,7 +52,7 @@ export async function makeHandler() {
       if (u.pathname === '/api/config') return send(200, { auth_disabled: noAuth, auth_url: process.env.AUTH_URL || null, anon_key: process.env.AUTH_ANON_KEY || null });
       let uid, email; if (noAuth) uid = DEMO; else try { const pl = (await jwtVerify((/^Bearer (.+)$/.exec(req.headers.authorization || '') || [])[1] || '', key, { algorithms: algs, audience: process.env.JWT_AUDIENCE || undefined })).payload; uid = pl.sub; email = (pl.email_verified === true || pl.user_metadata?.email_verified === true) ? pl.email : ''; if (!UUID.test(uid)) throw 0; } catch { return send(401, { error: 'unauthenticated' }); }
       const body = req.method !== 'GET' ? await readJson(req) : {};
-      const out = await run(uid, q => handle({ method: req.method, pathname: u.pathname, P, body, q, email, deps: { baseUrl: process.env.PUBLIC_URL || (req.headers['x-forwarded-proto'] || 'http') + '://' + req.headers.host, makeQr, qrSvg: url => QRCode.toString(url, { type: 'svg', margin: 1 }) } }));
+      const out = await run(uid, q => handle({ method: req.method, pathname: u.pathname, P, body, q, email, deps: { baseUrl: normBase(process.env.PUBLIC_URL, req), makeQr, qrSvg: url => QRCode.toString(url, { type: 'svg', margin: 1 }) } }));
       send(out[0], out[1], out[2]);
     } catch (e) { send(400, { error: e.message }); } };
 }

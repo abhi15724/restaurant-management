@@ -19,6 +19,7 @@
       return { ok: true, config: await (await orig('/api/config')).json() }; } catch { return { ok: false, why: 'the online server could not be reached' }; } }
   async function boot() {
     await resetP; let why = '';
+    if (location.pathname === '/order.html') return null; // guests always use the online server, never a browser-only copy
     if (sessionStorage.mode === 'local') why = 'you chose local mode';
     else { let c = cfg(); if (!c) { const r = await probe(); if (r.ok) { c = r.config; sessionStorage.cfg = JSON.stringify({ t: Date.now(), v: c }); } else why = r.why; } if (c) return null; } // online works -> use it
     sessionStorage.why = why; const done = splash();
@@ -26,6 +27,7 @@
       const [{ PGlite }, routes, core, migrations] = await Promise.all([import('/vendor/pglite/index.js'), import('/vendor/routes.mjs'), import('/vendor/local-core.mjs'), orig('/vendor/migrations.json').then(r => r.json())]);
       return await core.makeLocal({ PGlite, handle: routes.handle, seedDemo: routes.seedDemo, migrations, dbUrl: 'idb://restaurant-local', options: { relaxedDurability: true }, reason: why });
     } catch (e) { return fail(503, 'Could not start local storage: ' + e.message); } finally { done(); } }
+  const flat = u => typeof u === 'string' ? u.replace(/^\/api\/([^/?#]+)\/([^?#]+)/, (m, a, b) => '/api/' + a + '__' + b.replace(/\//g, '__')) : u; // /api/tables/rotate -> /api/tables__rotate (one path segment works on every host)
   let booting; window.fetch = (u, o) => { if (!isApi(u)) return orig(u, o); booting ||= boot();
-    return booting.then(L => L ? L(u, o) : (isCfg(u) && cfg() ? new Response(JSON.stringify(cfg()), { headers: { 'content-type': 'application/json' } }) : orig(u, o))); };
+    return booting.then(L => L ? L(u, o) : (isCfg(u) && cfg() ? new Response(JSON.stringify(cfg()), { headers: { 'content-type': 'application/json' } }) : orig(flat(u), o))); };
 })();

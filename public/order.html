@@ -16,5 +16,5 @@ document.addEventListener('click',async e=>{const d=e.target.dataset;
  if(e.target.id=='go'){const it=Object.entries(cart).filter(x=>x[1]).map(([menu_item_id,qty])=>({menu_item_id,qty}));if(!it.length)return;e.target.disabled=true;
   try{const o=await j('order',{items:it});cart={};draw();alert(o.r_confirmed?'Your order was sent to the kitchen!':'Order received. Staff will confirm it shortly.')}catch(x){alert(x.message)}e.target.disabled=false;poll()}
  if(e.target.id=='bl'){try{await j('bill',{});alert('The staff will bring your bill.')}catch(x){alert(x.message)}}});
-j('menu').then(x=>{$('h').textContent=x.outlet+' · Table '+x.table;items=x.items;draw();poll();setInterval(poll,10000)}).catch(()=>{$('h').textContent='This QR code is not valid. Please ask the staff.'});
+j('menu').then(x=>{$('h').textContent=x.outlet+' · Table '+x.table;items=x.items;draw();poll();setInterval(poll,10000)}).catch(e=>{$('h').textContent=/invalid/i.test(e.message)?'This QR code is no longer valid. Please ask the staff for the current one.':'Could not load the menu ('+e.message+'). Please check your internet and reload.'});
 </script>

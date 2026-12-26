@@ -57,3 +57,5 @@ The sidebar "Manager" item opens a dropdown (on phones: an overview page) with s
 ## Online first, browser storage only as a fallback
 Every page first asks `/api/health` (can the server reach Supabase?). If yes, everything is saved in Supabase. If not, the app saves to this browser instead and a banner says why, with a "Try the online server again" link (`?retry=1`). Browser data is never copied to Supabase automatically.
 `/api/health` should return `{"ok":true}` once Vercel has the environment variables and the database password is right.
+
+QR codes: set PUBLIC_URL to your site address (https://...). If it is typed without https:// the server adds it. Guests always use the online server; they never fall back to browser storage.
