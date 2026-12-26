@@ -173,4 +173,9 @@ await t('QR link is always a full https address, even if PUBLIC_URL was typed wi
   const keep = process.env.PUBLIC_URL; process.env.PUBLIC_URL = ' mydhaba.vercel.app/ ';
   const u1 = (await get('tables'))[1][0].url; process.env.PUBLIC_URL = 'https://shop.example.in'; const u2 = (await get('tables'))[1][0].url; delete process.env.PUBLIC_URL; if (keep) process.env.PUBLIC_URL = keep;
   assert.match(u1, /^https:\/\/mydhaba\.vercel\.app\/order\.html\?t=/); assert.match(u2, /^https:\/\/shop\.example\.in\/order\.html\?t=/); });
+await t('New QR and Remove use only POST /api/tables (the endpoint known to work on Vercel)', async () => {
+  await post('tables', { label: 'Q1' }); const a = (await get('tables'))[1].find(x => x.label === 'Q1'); assert.equal((await post('tables', { label: 'Q1' }))[0], 200);
+  const b = (await get('tables'))[1].find(x => x.label === 'Q1'); assert.notEqual(new URL(a.url).searchParams.get('t'), new URL(b.url).searchParams.get('t'));
+  const pub = u => fetch(`${B}/api/public__menu?t=${new URL(u).searchParams.get('t')}`).then(r => r.status); assert.equal(await pub(a.url), 400); assert.equal(await pub(b.url), 200);
+  assert.equal((await post('tables', { id: b.id, remove: true }))[0], 200); assert.equal((await get('tables'))[1].some(x => x.label === 'Q1'), false); });
 console.log(`passed ${pass}, failed ${fail}`); srv.close(); process.exit(fail ? 1 : 0);

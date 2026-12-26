@@ -61,7 +61,8 @@ export async function handle({ method, pathname, P, body, q, email, deps }) {
             from orders o join outlets u on u.id=o.outlet_id join orgs g on g.id=o.org_id where o.id=$1 and o.outlet_id=$2`, [P.get('id'), o]))[0] || {}];
           case 'GET /api/tables': { const base = deps.baseUrl, rows = await q('select id,label,qr_version from dining_tables where outlet_id=$1 and active order by label', [o]);
             return [200, await Promise.all(rows.map(async r => { const url = `${base}/order.html?t=${deps.makeQr(r.id, r.qr_version)}`; return { id: r.id, label: r.label, url, svg: await deps.qrSvg(url) }; }))]; }
-          case 'POST /api/tables': return [200, (await q('insert into dining_tables(org_id,outlet_id,label) select org_id,id,$2 from outlets where id=$1 on conflict (outlet_id,label) do update set active=true, qr_version=dining_tables.qr_version+1 returning id', [o, String(body.label || '').trim()]))[0]];
+          case 'POST /api/tables': if (body.remove) { await q('update dining_tables set active=false where id=$1 and outlet_id=$2', [body.id, o]); return [200, { ok: 1 }]; } // same label again = new QR (version bump)
+            return [200, (await q('insert into dining_tables(org_id,outlet_id,label) select org_id,id,$2 from outlets where id=$1 on conflict (outlet_id,label) do update set active=true, qr_version=dining_tables.qr_version+1 returning id', [o, String(body.label || '').trim()]))[0]];
           case 'POST /api/tables/rotate': await q('update dining_tables set qr_version=qr_version+1 where id=$1 and outlet_id=$2', [body.id, o]); return [200, { ok: 1 }];
           case 'DELETE /api/tables': await q('update dining_tables set active=false where id=$1 and outlet_id=$2', [body.id, o]); return [200, { ok: 1 }];
           case 'POST /api/payments/confirm': { const oid = (await q('select confirm_payment($1,$2) id', [body.payment_id, body.ok !== false]))[0].id;
